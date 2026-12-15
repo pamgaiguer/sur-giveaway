@@ -203,10 +203,6 @@ export function DrawPanel({
           <SlidersHorizontal size={16} /> Configurações avançadas
         </summary>
         <h3>Modo Curadoria / Simulação</h3>
-        <p className="hint">
-          Seleção manual para testes ou decisões editoriais. O resultado será
-          identificado como curadoria e não representa um sorteio aleatório.
-        </p>
         <input
           aria-label="Pesquisar participante para curadoria"
           placeholder="Pesquisar participante para selecionar…"
