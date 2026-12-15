@@ -31,7 +31,13 @@ export function DrawPanel({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
-  const eligible = participants.filter((p) => p.eligible);
+  const [userList, setUserList] = useState("");
+  const usernames = [...new Set(userList.split(/[\s,;]+/).map((name) => name.replace(/^@/, "").toLowerCase()).filter(Boolean))];
+  const drawPool: Participant[] = usernames.length ? usernames.map((username) => {
+    const comment = { id: `manual-${username}`, username, text: "", mentionedUsers: [], source: "images" as const };
+    return { username, comments: [comment], validComments: [comment], entries: 1, eligible: true };
+  }) : participants;
+  const eligible = drawPool.filter((p) => p.eligible);
   const busy = !!pending;
   useEffect(() => {
     if (!pending) return;
@@ -63,6 +69,19 @@ export function DrawPanel({
         <Trophy className="section-icon" />
       </div>
       <fieldset disabled={busy || !!result}>
+        <label htmlFor="draw-user-list">Sortear apenas estes @usuários</label>
+        <textarea
+          id="draw-user-list"
+          rows={3}
+          placeholder={"@usuario1\n@usuario2"}
+          value={userList}
+          onChange={(event) => {
+            setUserList(event.target.value);
+            setWinners(1);
+            setAlternates(0);
+          }}
+        />
+        <p className="hint">Um @ por linha. Vazio: usa os participantes importados.</p>
         <div className="draw-controls">
           <label>
             Número de vencedores
@@ -97,7 +116,7 @@ export function DrawPanel({
             disabled={eligible.length < winners + alternates}
             onClick={() => {
               try {
-                reveal(randomDraw(participants, winners, alternates));
+                reveal(randomDraw(drawPool, winners, alternates));
               } catch (e) {
                 setError((e as Error).message);
               }
@@ -123,7 +142,7 @@ export function DrawPanel({
           </span>
           <h2 className="rolling">
             @
-            {participants[frame % Math.max(1, participants.length)]?.username ||
+            {drawPool[frame % Math.max(1, drawPool.length)]?.username ||
               "…"}
           </h2>
           <p>Preparando o resultado…</p>
@@ -178,7 +197,7 @@ export function DrawPanel({
             </button>
             <button
               onClick={() =>
-                downloadJSON({ schemaVersion: 1, ...result, snapshot })
+                downloadJSON({ schemaVersion: 1, ...result, snapshot, selectedUsernames: usernames })
               }
             >
               <Download size={15} /> Exportar JSON
