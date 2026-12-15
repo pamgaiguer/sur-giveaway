@@ -822,3 +822,16 @@ footer small {
 .notice button {
   margin-left: 12px;
 }
+
+.participant-selection {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.participant-selection > input {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.participant-selection > details {
+  min-width: 0;
+}

@@ -44,14 +44,16 @@ export function GiveawayApp() {
   const [loading, setLoading] = useState(false);
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState("");
+  const [excludedUsers, setExcludedUsers] = useState<string[]>([]);
   const participants = useMemo(
     () =>
       getParticipants(
         imageImport?.comments || post?.comments || [],
         rules,
         parseBlacklist(blacklist),
+        excludedUsers,
       ),
-    [imageImport, post, rules, blacklist],
+    [imageImport, post, rules, blacklist, excludedUsers],
   );
   const eligible = participants.filter((p) => p.eligible).length;
   async function importPost(url: string) {
@@ -68,6 +70,16 @@ export function GiveawayApp() {
       const data = await response.json();
       if (!response.ok)
         throw new Error(data.error || "Não foi possível importar o post.");
+      update({
+        blacklist: "",
+        rules: {
+          ...settings.rules,
+          minMentions: 0,
+          ignoreDuplicates: false,
+          ignoreOwner: false,
+        },
+      });
+      setExcludedUsers([]);
       setPost(data);
     } catch (e) {
       setError(
@@ -158,6 +170,7 @@ export function GiveawayApp() {
             disabled={locked || loading || imageBusy}
             aria-pressed={source === "images"}
             onClick={() => {
+              setExcludedUsers([]);
               setSource("images");
               setPost(null);
               setError("");
@@ -169,6 +182,7 @@ export function GiveawayApp() {
             disabled={locked || loading || imageBusy}
             aria-pressed={source === "instagram"}
             onClick={() => {
+              setExcludedUsers([]);
               setSource("instagram");
               setImageImport(null);
               setError("");
@@ -185,7 +199,10 @@ export function GiveawayApp() {
               setImageImport(null);
               setPost(null);
             }}
-            onImport={setImageImport}
+            onImport={(data) => {
+              setExcludedUsers([]);
+              setImageImport(data);
+            }}
           />
         ) : (
           <fieldset disabled={locked || loading}>
@@ -230,6 +247,15 @@ export function GiveawayApp() {
             <ParticipantTable
               imagesOnly={source === "images"}
               participants={participants}
+              excludedUsers={excludedUsers}
+              disabled={locked || loading || imageBusy}
+              onToggle={(username, selected) =>
+                setExcludedUsers((previous) =>
+                  selected
+                    ? previous.filter((name) => name !== username)
+                    : [...new Set([...previous, username])],
+                )
+              }
             />
             <fieldset disabled={locked || loading}>
               <GiveawayRules
@@ -263,6 +289,7 @@ export function GiveawayApp() {
             importedAt: imageImport?.importedAt || post?.importedAt,
             rules,
             blacklist: parseBlacklist(blacklist),
+            excludedUsers,
             participants,
           }}
         />

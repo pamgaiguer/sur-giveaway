@@ -13,7 +13,7 @@ const post = {
     mentionedUsers: [`amigo${i}`],
   })),
 };
-test("importação, filtros, sorteio, exportação e curadoria identificada", async ({
+test("importação, filtros, sorteio, exportação e seleção manual", async ({
   page,
 }) => {
   await page.route("**/api/instagram/post", (route) =>
@@ -31,10 +31,23 @@ test("importação, filtros, sorteio, exportação e curadoria identificada", as
     fullPage: true,
   });
   await page.getByLabel("Link do post do Instagram").fill(post.media.permalink);
+  await page.getByLabel("Blacklist manual").fill("@ana");
+  await page.getByLabel("Exigir @menções").check();
   await page.getByRole("button", { name: "Carregar comentários" }).click();
+  await expect(page.getByLabel("Blacklist manual")).toHaveValue("");
+  await expect(page.getByLabel("Exigir @menções")).not.toBeChecked();
+  await expect(
+    page.getByLabel("Ignorar comentários duplicados idênticos"),
+  ).not.toBeChecked();
+  await expect(
+    page.getByLabel("Ignorar comentários do @sempreumrock"),
+  ).not.toBeChecked();
   await expect(
     page.getByText("Post encontrado", { exact: true }),
   ).toBeVisible();
+  await page.getByLabel("Incluir @ana no sorteio").uncheck();
+  await expect(page.getByText("Desmarcado manualmente")).toBeVisible();
+  await page.getByLabel("Incluir @ana no sorteio").check();
   await page.getByLabel("Blacklist manual").fill("@dani");
   await expect(page.getByText("Na blacklist")).toBeVisible();
   await page.getByLabel("Pesquisar participante por username").fill("ana");
@@ -42,7 +55,10 @@ test("importação, filtros, sorteio, exportação e curadoria identificada", as
   await page.getByLabel("Pesquisar participante por username").fill("");
   await page.getByRole("button", { name: "SORTEAR 🤘", exact: true }).click();
   await expect(page.getByLabel("Blacklist manual")).toBeDisabled();
-  await expect(page.getByText("SUR", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Incluir @ana no sorteio")).toBeDisabled();
+  await expect(
+    page.getByText("SORTEIO — RESULTADO FINAL", { exact: true }),
+  ).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar JSON" }).click();
   const download = await downloadPromise;
@@ -64,10 +80,8 @@ test("importação, filtros, sorteio, exportação e curadoria identificada", as
   await page.getByText("Configurações avançadas", { exact: true }).click();
   await page.getByLabel("Pesquisar participante para curadoria").fill("ana");
   await page.getByRole("button", { name: /Selecionar @ana/ }).click();
-  await expect(
-    page.getByText("CURADORIA / SIMULAÇÃO — SELEÇÃO MANUAL", { exact: true }),
-  ).toBeVisible();
-  await expect(page.getByText("SUR", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".reveal h2")).toHaveText("@ana");
+  await expect(page.locator(".reveal .badge")).toHaveCount(0);
   await page.reload();
   await expect(page.getByLabel("Blacklist manual")).toHaveValue("@dani");
   await expect(page.getByText("Post encontrado", { exact: true })).toHaveCount(

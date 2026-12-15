@@ -119,9 +119,7 @@ export function DrawPanel({
       {pending && (
         <div className="reveal" role="status">
           <span className="badge">
-            {pending.mode === "curation"
-              ? "CURADORIA / SIMULAÇÃO"
-              : "SORTEANDO"}
+            {pending.mode === "curation" ? "SORTEANDO..." : "SORTEANDO"}
           </span>
           <h2 className="rolling">
             @
@@ -133,17 +131,13 @@ export function DrawPanel({
       )}
       {result && (
         <div className="reveal" aria-live="polite">
-          <span className="badge">
-            {result.mode === "random"
-              ? "SORTEIO — RESULTADO FINAL"
-              : "SORTEIO - RESULTADO FINAL!!"}
-          </span>
+          {result.mode === "random" && (
+            <span className="badge">SORTEIO — RESULTADO FINAL</span>
+          )}
           {result.winners.map((w) => (
             <div key={w.username}>
               <p className="eyebrow">
-                {result.mode === "random"
-                  ? "🏆 VENCEDOR"
-                  : "🏆 VENCEDOR(A)"}
+                {result.mode === "random" ? "🏆 VENCEDOR" : "🏆 VENCEDOR(A)"}
               </p>
               <h2>@{w.username || "indisponível"}</h2>
               {w.comment.source !== "images" && (

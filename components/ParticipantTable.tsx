@@ -4,8 +4,14 @@ import type { Participant } from "@/lib/giveaway/types";
 export function ParticipantTable({
   participants,
   imagesOnly = false,
+  excludedUsers,
+  onToggle,
+  disabled = false,
 }: {
   imagesOnly?: boolean;
+  excludedUsers: string[];
+  onToggle: (username: string, selected: boolean) => void;
+  disabled?: boolean;
   participants: Participant[];
 }) {
   const [search, setSearch] = useState("");
@@ -58,38 +64,49 @@ export function ParticipantTable({
                 {filtered.slice(current * 20, current * 20 + 20).map((p) => (
                   <tr key={p.username}>
                     <td>
-                      <details>
-                        <summary>
-                          <strong>@{p.username || "indisponível"}</strong>
-                          <span className="comment-preview">
-                            {p.comments[0]?.source === "images"
-                              ? "Lista revisada de imagens"
-                              : p.comments[0]?.text}
-                          </span>
-                          <small>
-                            Ver {p.comments.length}{" "}
-                            {imagesOnly ? "registro(s)" : "comentário(s)"}
-                          </small>
-                        </summary>
-                        <div className="comments">
-                          {p.comments.map((c) => (
-                            <div key={c.id}>
-                              <p>
-                                {c.source === "images"
-                                  ? "Nome confirmado na revisão dos prints"
-                                  : c.text || "(sem texto)"}
-                              </p>
-                              <small>
-                                {c.mentionedUsers
-                                  .map((u) => `@${u}`)
-                                  .join(" · ") || "Sem marcações"}
-                                {c.timestamp &&
-                                  ` · ${new Date(c.timestamp).toLocaleString("pt-BR")}`}
-                              </small>
-                            </div>
-                          ))}
-                        </div>
-                      </details>
+                      <div className="participant-selection">
+                        <input
+                          type="checkbox"
+                          aria-label={`Incluir @${p.username || "indisponível"} no sorteio`}
+                          checked={!excludedUsers.includes(p.username)}
+                          disabled={disabled || !p.username}
+                          onChange={(event) =>
+                            onToggle(p.username, event.target.checked)
+                          }
+                        />
+                        <details>
+                          <summary>
+                            <strong>@{p.username || "indisponível"}</strong>
+                            <span className="comment-preview">
+                              {p.comments[0]?.source === "images"
+                                ? "Lista revisada de imagens"
+                                : p.comments[0]?.text}
+                            </span>
+                            <small>
+                              Ver {p.comments.length}{" "}
+                              {imagesOnly ? "registro(s)" : "comentário(s)"}
+                            </small>
+                          </summary>
+                          <div className="comments">
+                            {p.comments.map((c) => (
+                              <div key={c.id}>
+                                <p>
+                                  {c.source === "images"
+                                    ? "Nome confirmado na revisão dos prints"
+                                    : c.text || "(sem texto)"}
+                                </p>
+                                <small>
+                                  {c.mentionedUsers
+                                    .map((u) => `@${u}`)
+                                    .join(" · ") || "Sem marcações"}
+                                  {c.timestamp &&
+                                    ` · ${new Date(c.timestamp).toLocaleString("pt-BR")}`}
+                                </small>
+                              </div>
+                            ))}
+                          </div>
+                        </details>
+                      </div>
                     </td>
                     <td>{p.comments.length}</td>
                     <td>{p.entries}</td>

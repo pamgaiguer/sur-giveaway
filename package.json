@@ -37,5 +37,9 @@
     "typescript": "^5",
     "vitest": "latest"
   },
-  "type": "module"
+  "type": "module",
+  "allowScripts": {
+    "tesseract.js": false,
+    "unrs-resolver@1.12.2": true
+  }
 }

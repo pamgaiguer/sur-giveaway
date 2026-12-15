@@ -5,7 +5,9 @@ export function getParticipants(
   comments: InstagramComment[],
   rules: Rules,
   blacklist: string[],
+  excludedUsers: string[] = [],
 ): Participant[] {
+  const excluded = new Set(excludedUsers);
   const blocked = new Set(blacklist.map(normalizeUsername));
   const grouped = new Map<string, InstagramComment[]>();
   for (const comment of comments) {
@@ -24,13 +26,15 @@ export function getParticipants(
     });
     const exclusionReason = !username
       ? "Usuário indisponível"
-      : blocked.has(username)
-        ? "Na blacklist"
-        : rules.ignoreOwner && username === "sempreumrock"
-          ? "Conta organizadora"
-          : !validComments.length
-            ? "Sem comentário válido"
-            : undefined;
+      : excluded.has(username)
+        ? "Desmarcado manualmente"
+        : blocked.has(username)
+          ? "Na blacklist"
+          : rules.ignoreOwner && username === "sempreumrock"
+            ? "Conta organizadora"
+            : !validComments.length
+              ? "Sem comentário válido"
+              : undefined;
     return {
       username,
       comments: all,

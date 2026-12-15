@@ -46,6 +46,27 @@ describe("URL e normalização", () => {
     ).toHaveLength(1));
 });
 describe("Elegibilidade", () => {
+  it("exclui um usuário desmarcado sem apagar seus comentários", () => {
+    const participants = getParticipants(
+      comments,
+      { ...defaultRules, minMentions: 0, ignoreOwner: false },
+      [],
+      ["ana"],
+    );
+    const ana = participants.find((p) => p.username === "ana")!;
+    expect(ana.comments).toHaveLength(3);
+    expect(ana.eligible).toBe(false);
+    expect(ana.entries).toBe(0);
+    expect(ana.exclusionReason).toBe("Desmarcado manualmente");
+    expect(
+      randomDraw(participants, 2, 0).winners.map((w) => w.username),
+    ).not.toContain("ana");
+    expect(
+      getParticipants(comments, defaultRules, []).find(
+        (p) => p.username === "ana",
+      )?.eligible,
+    ).toBe(true);
+  });
   it("uma chance por usuário", () =>
     expect(getParticipants(comments, defaultRules, [])[0].entries).toBe(1));
   it("uma chance por comentário com duplicados removidos por autor", () =>
