@@ -63,47 +63,29 @@ scripts/check-instagram.mjs    # diagnóstico seguro e descoberta do ID
  tests/                       # regras, segurança, integração simulada e E2E
 ```
 
-A URL só é analisada; nunca é requisitada pelo backend. O cliente Meta fala exclusivamente com `graph.instagram.com`. O adaptador de mídias percorre `/{accountId}/media` até encontrar o shortcode em `permalink`; não assume que existe conversão pública de shortcode para media ID. O adaptador de comentários percorre `/{mediaId}/comments` e `/{commentId}/replies`. Respostas também participam das mesmas regras.
+A URL só é analisada; nunca é requisitada pelo backend. O cliente Meta fala exclusivamente com `graph.facebook.com`. O adaptador de mídias percorre `/{accountId}/media` até encontrar o shortcode em `permalink`; não assume que existe conversão pública de shortcode para media ID. O adaptador de comentários percorre `/{mediaId}/comments` e `/{commentId}/replies`. Respostas também participam das mesmas regras.
 
 A paginação reconstrói URLs usando cursores, nunca segue cegamente `paging.next`. Cursor repetido/ausente ou falha de página aborta a importação inteira. Erros da Meta são convertidos para mensagens fixas; tokens e mensagens brutas não são retornados nem registrados.
 
-## Variáveis de ambiente
+## Integração Meta — login unificado
 
-Use `.env.local` apenas no servidor. O arquivo está no `.gitignore`. Nunca use prefixo `NEXT_PUBLIC_` nestas variáveis.
+Validada em 15/12/2026 com a conta `sempreumrock`: perfil, publicações, comentários e respostas retornaram HTTP 200 na API v27.0. O cliente usa `graph.facebook.com`, compatível com o token gerado para este app pelo login unificado.
 
-| Variável               | Uso                                                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `META_ACCESS_TOKEN`    | Obrigatória: **Instagram User access token**, do fluxo Instagram Login.                                                               |
-| `INSTAGRAM_ACCOUNT_ID` | Obrigatória: ID numérico da conta profissional retornado por esse mesmo fluxo.                                                        |
-| `META_API_VERSION`     | Obrigatória: versão habilitada no app Meta, no formato `vNN.0`. Escolha a versão mostrada no painel; não usamos uma versão implícita. |
-| `META_APP_ID`          | Reservada para o ID do aplicativo Instagram usado na autorização. Não é necessária nas leituras com token já emitido.                 |
-| `META_APP_SECRET`      | Reservada para troca/renovação server-side de tokens. Não é utilizada nesta entrega, que recebe um token previamente emitido.         |
+Configure no `.env.local` e na Vercel (Production):
 
-Não são necessários Page ID, Facebook Page token ou banco. O projeto implementa **Instagram API with Instagram Login**. Não misture tokens/permissões de Facebook Login ou da antiga Basic Display API.
+| Variável | Valor |
+| --- | --- |
+| `META_ACCESS_TOKEN` | Secret: token gerado no painel da Meta para a conta Instagram |
+| `INSTAGRAM_ACCOUNT_ID` | Config: ID numérico da conta Instagram |
+| `META_API_VERSION` | Config: versão da API, validada com `v27.0` |
 
-## Conectar a conta Business: passo a passo
+`META_APP_ID` e `META_APP_SECRET` não são usados nas consultas com o token emitido. Não use prefixos `NEXT_PUBLIC_` nem registre tokens em logs ou no Git.
 
-1. Entre no [Meta for Developers](https://developers.facebook.com/apps/) com um usuário que administra o aplicativo. Crie um aplicativo e escolha o caso de uso/produto **Instagram** que ofereça **API setup with Instagram login**. Os nomes dos menus podem variar por idioma e configuração do painel.
-2. Abra **Instagram → API setup with Instagram login**. Confira os identificadores do aplicativo Instagram exibidos nessa configuração. Se guardar `META_APP_ID` e `META_APP_SECRET`, use os valores desse fluxo, não credenciais de outro aplicativo.
-3. Na área **Generate access tokens**, adicione a conta profissional `@sempreumrock`. Entre no Instagram com essa conta e autorize o acesso. Caso o painel exija convite de tester, adicione a conta em **App roles / Instagram testers** e aceite o convite nas configurações de apps/sites da própria conta Instagram antes de gerar o token.
-4. Conceda **`instagram_business_basic`** (perfil e mídias) e **`instagram_business_manage_comments`** (comentários). Estas são as duas permissões utilizadas pelo SUR Giveaway; publicação e mensagens não são necessárias. Para conta própria vinculada aos papéis do app, siga o caminho de teste/Standard Access permitido pelo painel. Para atender contas externas, solicite Advanced Access/App Review e verificações que a Meta exigir antes do uso.
-5. Gere o **Instagram User access token** para essa conta e coloque-o em `META_ACCESS_TOKEN` no `.env.local`. Não cole tokens no navegador do SUR Giveaway, em issues ou em mensagens de suporte. Registre a validade indicada pela Meta; o app não renova tokens automaticamente.
-6. Preencha `META_API_VERSION` com a versão selecionada no painel Meta (formato `vNN.0`). As versões podem evoluir; mantenha a versão explícita e verifique compatibilidade antes de mudá-la.
-7. Execute `npm run instagram:check`. O script consulta `GET https://graph.instagram.com/{version}/me?fields=user_id,username` com Authorization no header. Ele imprime **somente username e ID** em caso de sucesso, nunca o token. Confira que o username é `sempreumrock`; copie o `user_id` impresso para `INSTAGRAM_ACCOUNT_ID`. Também é possível obter esse ID na conta adicionada ao painel/na resposta de autorização. Não use username, Page ID ou App ID neste campo.
-8. Execute novamente `npm run instagram:check` para verificar que o ID configurado coincide com o token. Reinicie `npm run dev` depois de editar `.env.local`.
-9. Cole o permalink de um post/reel **publicado pela conta conectada** e clique em **Carregar comentários**. Confirme legenda, data, comentários, usuários únicos e exclusões antes de sortear. Teste primeiro um post pequeno com comentários e respostas conhecidos.
-10. Confira os dois modos: sorteio usa Web Crypto; em **Configurações avançadas**, curadoria permite selecionar manualmente alguém, inclusive excluído, para testes/editorial. Essa seleção recebe identificação permanente de CURADORIA / SIMULAÇÃO na tela, texto copiado e JSON.
+No painel Meta, use o caso de uso de gerenciamento de mensagens e conteúdo do Instagram e a configuração de login unificado. Adicione a conta como Testador do Instagram e aceite o convite pelo site do Instagram, em Apps and websites → Tester invites. Gere o token na seção de tokens de acesso. O ID da conta aparece abaixo do username nessa seção.
 
-A entrega não inclui OAuth público, callback ou renovação automática: o operador emite e troca o token no servidor. Quando expirar, gere/renove pelo fluxo oficial e atualize o ambiente. Para uma automação futura, implemente Business Login e a renovação na camada server-only.
+Execute `npm run instagram:check` para verificar o perfil e o ID configurados, sem imprimir o token. O teste requer as três variáveis preenchidas. Faça novo deploy depois de alterar as variáveis na Vercel e importe um post da própria conta.
 
-## Documentação da integração
-
-Consulta realizada em 29/09/2026. A coleção oficial da Meta no Postman confirma o fluxo profissional com Instagram Login e os escopos `instagram_business_*`. Algumas páginas de developers.facebook.com exigiram login ou retornaram limite de consultas durante a pesquisa; o roteiro deve ser conferido no painel autenticado ao conectar a conta. A integração real ainda precisa ser validada com as credenciais da equipe.
-
-- [Coleção oficial Meta — Instagram Login](https://www.postman.com/meta/instagram/folder/1z5vxzu/instagram-api-with-instagram-login)
-- [Meta — Get started](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/get-started/)
-- [Meta — Business Login e tokens](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/business-login/)
-- [Meta — Comment moderation](https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/comment-moderation/)
+O app busca os comentários sob demanda; não usa webhooks nem callback de login. Não há renovação automática de token. Se o acesso for revogado ou o token invalidado, gere outro e atualize o ambiente.
 
 ## Regras e aleatoriedade
 

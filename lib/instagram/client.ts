@@ -17,7 +17,7 @@ export class InstagramClient {
         504,
       );
     const url = new URL(
-      `https://graph.instagram.com/${this.credentials.version}/${path}`,
+      `https://graph.facebook.com/${this.credentials.version}/${path}`,
     );
     Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
     let response: Response;

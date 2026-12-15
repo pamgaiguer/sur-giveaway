@@ -34,7 +34,7 @@ it("percorre todas as páginas sem seguir URLs de next e sem token na URL", asyn
     .mockResolvedValueOnce(json({ data: [{ id: "b" }] }));
   vi.stubGlobal("fetch", fetch);
   expect(await collect(new InstagramClient())).toHaveLength(2);
-  expect(String(fetch.mock.calls[1][0])).toContain("graph.instagram.com");
+  expect(String(fetch.mock.calls[1][0])).toContain("graph.facebook.com");
   expect(String(fetch.mock.calls[1][0])).toContain("after=cursor");
   expect(String(fetch.mock.calls[0][0])).not.toContain("test-secret");
   expect(fetch.mock.calls[0][1].headers.Authorization).toBe(
