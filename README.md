@@ -1,14 +1,8 @@
 # SUR Giveaway
 
-## Importação por imagens (fluxo principal)
+## Importação pelo Instagram
 
-Não exige nenhuma credencial. Selecione de 1 a 5 prints PNG/JPG/WebP de até 10 MB cada, clique em **Ler @usuários das imagens**, revise os nomes e confirme a lista. Duplicados entre imagens são unidos: cada username tem uma chance. Blacklist e exclusão do organizador continuam disponíveis.
-
-O OCR roda localmente no navegador com Tesseract.js; imagens e textos não são enviados a APIs nem persistidos. Worker, WASM e modelo de idioma são servidos pelo próprio app, preparados automaticamente por `predev`/`prebuild`. A instalação requer baixar os pacotes npm; a leitura não depende de CDN externo. O modelo eng lê os caracteres de usernames, não interpreta quem é autor ou pessoa marcada. Detectamos @ explícitos; nomes sem @, erros de leitura, marcações e textos pequenos precisam ser conferidos manualmente. O texto bruto e as miniaturas estão disponíveis para revisão. Há cancelamento e limite de 3 minutos por lote.
-
-No fluxo de imagens, não reconstruímos comentários nem contagens: a exportação identifica `source: images`, arquivos e a lista revisada. Alterar imagens/nomes invalida a confirmação anterior. Durante resultado, tudo fica bloqueado. A escolha editorial continua em **Configurações avançadas → Curadoria / Simulação**, identificada na tela e nas exportações; a função randomDraw permanece independente.
-
-A integração Meta abaixo continua opcional na aba **Link do Instagram (API)**.
+Cole o link de um post ou reel da conta conectada para importar comentários e respostas pela API da Meta.
 
 Ferramenta interna do Sempre Um Rock (@sempreumrock) para importar comentários de posts/reels próprios, aplicar regras e sortear vencedores e suplentes. Interface escura, responsiva, com curadoria explicitamente separada do sorteio.
 

@@ -6,8 +6,6 @@ import {
   ArrowUpRight,
   ListFilter,
 } from "lucide-react";
-import { ImageImporter } from "./ImageImporter";
-import type { ImageImport } from "@/lib/images/participants";
 import { PostImporter } from "./PostImporter";
 import { GiveawayRules } from "./GiveawayRules";
 import { ParticipantTable } from "./ParticipantTable";
@@ -17,9 +15,6 @@ import { getParticipants } from "@/lib/giveaway/eligibility";
 import { parseBlacklist } from "@/lib/giveaway/normalize";
 import type { ImportedPost } from "@/lib/instagram/types";
 export function GiveawayApp() {
-  const [imageImport, setImageImport] = useState<ImageImport | null>(null);
-  const [imageBusy, setImageBusy] = useState(false);
-  const [source, setSource] = useState<"images" | "instagram">("images");
   const [post, setPost] = useState<ImportedPost | null>(null);
   const {
     settings,
@@ -28,18 +23,7 @@ export function GiveawayApp() {
     freeze,
   } = useLocalSettings();
   const { blacklist, alternates } = settings;
-  const rules = useMemo(
-    () =>
-      source === "images"
-        ? {
-            ...settings.rules,
-            entryMode: "user" as const,
-            minMentions: 0,
-            ignoreDuplicates: false,
-          }
-        : settings.rules,
-    [settings.rules, source],
-  );
+  const rules = settings.rules;
   const setAlternates = (alternates: number) => update({ alternates });
   const [loading, setLoading] = useState(false);
   const [locked, setLocked] = useState(false);
@@ -48,12 +32,12 @@ export function GiveawayApp() {
   const participants = useMemo(
     () =>
       getParticipants(
-        imageImport?.comments || post?.comments || [],
+        post?.comments || [],
         rules,
         parseBlacklist(blacklist),
         excludedUsers,
       ),
-    [imageImport, post, rules, blacklist, excludedUsers],
+    [post, rules, blacklist, excludedUsers],
   );
   const eligible = participants.filter((p) => p.eligible).length;
   async function importPost(url: string) {
@@ -94,10 +78,7 @@ export function GiveawayApp() {
     }
   }
   const stats = [
-    [
-      source === "images" ? "Nomes importados" : "Comentários",
-      imageImport?.usernames.length || post?.comments.length || 0,
-    ],
+    ["Comentários", post?.comments.length || 0],
     ["Usuários únicos", participants.filter((p) => p.username).length],
     ["Elegíveis", eligible],
     ["Excluídos", participants.filter((p) => !p.eligible).length],
@@ -131,7 +112,8 @@ export function GiveawayApp() {
               faz parte do show<span>.</span>
             </h1>
             <p>
-              Envie os prints. Confira os nomes. Encontre o próximo vencedor.
+              Cole o link do post. Confira os nomes. Encontre o próximo
+              vencedor.
             </p>
           </div>
           <a
@@ -148,7 +130,7 @@ export function GiveawayApp() {
             <b>01</b> Importar participantes
           </span>
           <i />
-          <span className={post || imageImport ? "active" : ""}>
+          <span className={post ? "active" : ""}>
             <b>02</b> Conferir participantes
           </span>
           <i />
@@ -161,54 +143,9 @@ export function GiveawayApp() {
             {storageNotice}
           </p>
         )}
-        <div
-          className="source-tabs"
-          role="group"
-          aria-label="Origem dos participantes"
-        >
-          <button
-            disabled={locked || loading || imageBusy}
-            aria-pressed={source === "images"}
-            onClick={() => {
-              setExcludedUsers([]);
-              setSource("images");
-              setPost(null);
-              setError("");
-            }}
-          >
-            Importar imagens
-          </button>
-          <button
-            disabled={locked || loading || imageBusy}
-            aria-pressed={source === "instagram"}
-            onClick={() => {
-              setExcludedUsers([]);
-              setSource("instagram");
-              setImageImport(null);
-              setError("");
-            }}
-          >
-            Link do Instagram (API)
-          </button>
-        </div>
-        {source === "images" ? (
-          <ImageImporter
-            locked={locked}
-            onBusy={setImageBusy}
-            onInvalidate={() => {
-              setImageImport(null);
-              setPost(null);
-            }}
-            onImport={(data) => {
-              setExcludedUsers([]);
-              setImageImport(data);
-            }}
-          />
-        ) : (
-          <fieldset disabled={locked || loading}>
-            <PostImporter loading={loading} post={post} onImport={importPost} />
-          </fieldset>
-        )}
+        <fieldset disabled={locked || loading}>
+          <PostImporter loading={loading} post={post} onImport={importPost} />
+        </fieldset>
         {loading && (
           <p role="status" className="notice">
             Buscando mídias, comentários e respostas. Posts grandes podem levar
@@ -245,10 +182,9 @@ export function GiveawayApp() {
           </div>
           <div className="participants-layout">
             <ParticipantTable
-              imagesOnly={source === "images"}
               participants={participants}
               excludedUsers={excludedUsers}
-              disabled={locked || loading || imageBusy}
+              disabled={locked || loading}
               onToggle={(username, selected) =>
                 setExcludedUsers((previous) =>
                   selected
@@ -260,7 +196,6 @@ export function GiveawayApp() {
             <fieldset disabled={locked || loading}>
               <GiveawayRules
                 rules={rules}
-                imagesOnly={source === "images"}
                 onChange={(rules) => update({ rules })}
                 blacklist={blacklist}
                 onBlacklist={(blacklist) => update({ blacklist })}
@@ -283,10 +218,9 @@ export function GiveawayApp() {
             setLocked(value);
           }}
           snapshot={{
-            source,
-            files: imageImport?.files,
+            source: "instagram",
             media: post?.media,
-            importedAt: imageImport?.importedAt || post?.importedAt,
+            importedAt: post?.importedAt,
             rules,
             blacklist: parseBlacklist(blacklist),
             excludedUsers,

@@ -20,9 +20,6 @@ test("importação, filtros, sorteio, exportação e seleção manual", async ({
     route.fulfill({ json: post }),
   );
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Link do Instagram (API)", exact: true })
-    .click();
   await expect(
     page.getByRole("heading", { name: /A sorte também/ }),
   ).toBeVisible();
@@ -97,9 +94,6 @@ test("mobile sem overflow e estado de erro", async ({ page }) => {
     }),
   );
   await page.goto("/");
-  await page
-    .getByRole("button", { name: "Link do Instagram (API)", exact: true })
-    .click();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
