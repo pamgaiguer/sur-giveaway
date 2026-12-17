@@ -878,6 +878,7 @@ footer small {
   justify-content: center;
 }
 .draw-presentation > fieldset,
-.draw-presentation > .draw-summary {
+.draw-presentation > .draw-summary,
+.draw-presentation > .advanced {
   display: none;
 }

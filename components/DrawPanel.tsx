@@ -1,3 +1,4 @@
+import { curateParticipant } from "@/lib/giveaway/curation";
 import { randomDraw } from "@/lib/giveaway/draw";
 import { downloadJSON, resultText } from "@/lib/giveaway/export";
 import type { DrawResult, Participant } from "@/lib/giveaway/types";
@@ -6,6 +7,7 @@ import {
   Download,
   RotateCcw,
   Shuffle,
+  SlidersHorizontal,
   Trophy,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -28,6 +30,7 @@ export function DrawPanel({
   const [frame, setFrame] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
   const [userList, setUserList] = useState("");
   const usernames = [...new Set(userList.split(/[\s,;]+/).map((name) => name.replace(/^@/, "").toLowerCase()).filter(Boolean))];
   const drawPool: Participant[] = usernames.length ? usernames.map((username) => {
@@ -122,6 +125,38 @@ export function DrawPanel({
           {error}
         </p>
       )}
+      <details className="advanced">
+        <summary>
+          <SlidersHorizontal size={16} /> Configurações avançadas
+        </summary>
+        <h3>Modo Curadoria</h3>
+        <input
+          aria-label="Pesquisar participante para curadoria"
+          placeholder="Pesquisar participante para selecionar…"
+          value={search}
+          disabled={busy || !!result}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {search && (
+          <div className="curation-options">
+            {participants
+              .filter((p) =>
+                p.username.includes(search.toLowerCase().replace(/^@/, "")),
+              )
+              .slice(0, 10)
+              .map((p) => (
+                <button
+                  key={p.username}
+                  disabled={busy || !!result}
+                  onClick={() => reveal(curateParticipant(p))}
+                >
+                  Selecionar @{p.username || "indisponível"}{" "}
+                  <span className="badge">CURADORIA</span>
+                </button>
+              ))}
+          </div>
+        )}
+      </details>
       <div className="draw-stage">
       {!pending && !result && (
         <button
