@@ -120,19 +120,38 @@ it("importa comentários e todas as páginas de respostas", async () => {
     vi
       .fn()
       .mockResolvedValueOnce(
-        json({ data: [{ id: "1", username: "ana", text: "oi" }] }),
+        json({
+          data: [
+            {
+              id: "1",
+              username: "ana",
+              text: "oi",
+              replies: { data: [{ id: "2", username: "bia", text: "@ana" }] },
+            },
+            {
+              id: "3",
+              username: "caio",
+              text: "eu",
+              replies: {
+                data: [{ id: "x", username: "x", text: "x" }],
+                paging: { next: "next" },
+              },
+            },
+          ],
+        }),
       )
       .mockResolvedValueOnce(
         json({
-          data: [{ id: "2", username: "bia", text: "@ana" }],
+          data: [{ id: "4", username: "duda", text: "@caio" }],
           paging: { next: "next", cursors: { after: "a" } },
         }),
       )
       .mockResolvedValueOnce(
-        json({ data: [{ id: "3", username: "caio", text: "@bia" }] }),
+        json({ data: [{ id: "5", username: "edu", text: "@duda" }] }),
       ),
   );
-  expect(await getComments(new InstagramClient(), "456")).toHaveLength(3);
+  const comments = await getComments(new InstagramClient(), "456");
+  expect(comments.map((c) => c.id).sort()).toEqual(["1", "2", "3", "4", "5"]);
 });
 it("valida URL no endpoint antes de consultar API", async () => {
   const fetch = vi.fn();
@@ -157,7 +176,16 @@ it("endpoint não retorna importação parcial quando respostas falham", async (
         }),
       )
       .mockResolvedValueOnce(
-        json({ data: [{ id: "2", username: "ana", text: "oi" }] }),
+        json({
+          data: [
+            {
+              id: "2",
+              username: "ana",
+              text: "oi",
+              replies: { data: [], paging: { next: "next" } },
+            },
+          ],
+        }),
       )
       .mockResolvedValueOnce(
         json({ error: { code: 4, message: "test-secret" } }, 429),
