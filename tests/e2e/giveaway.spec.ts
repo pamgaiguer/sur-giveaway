@@ -42,11 +42,16 @@ test("importação, filtros, sorteio, exportação e seleção manual", async ({
   await expect(
     page.getByText("Post encontrado", { exact: true }),
   ).toBeVisible();
-  await page.getByLabel("Incluir @ana no sorteio").uncheck();
-  await expect(page.getByText("Desmarcado manualmente")).toBeVisible();
-  await page.getByLabel("Incluir @ana no sorteio").check();
+  await expect(page.getByLabel("Incluir @ana no sorteio")).not.toBeChecked();
+  await expect(
+    page.getByRole("button", { name: "SORTEAR 🤘", exact: true }),
+  ).toBeDisabled();
+  for (const name of ["ana", "bia", "caio"])
+    await page.getByLabel(`Incluir @${name} no sorteio`).check();
   await page.getByLabel("Blacklist manual").fill("@dani");
   await expect(page.getByText("Na blacklist")).toBeVisible();
+  await expect(page.getByLabel("Incluir @dani no sorteio")).toBeDisabled();
+  await expect(page.getByText("3 selecionados", { exact: false })).toBeVisible();
   await page.getByLabel("Pesquisar participante por username").fill("ana");
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.getByLabel("Pesquisar participante por username").fill("");
@@ -64,16 +69,17 @@ test("importação, filtros, sorteio, exportação e seleção manual", async ({
   for await (const chunk of stream!) raw += chunk.toString();
   const result = JSON.parse(raw);
   expect(result.mode).toBe("random");
-  expect(
-    new Set(
-      [...result.winners, ...result.alternates].map(
-        (w: { username: string }) => w.username,
-      ),
-    ).size,
-  ).toBe(3);
+  expect(result.winners).toHaveLength(1);
+  expect(result.alternates).toEqual([]);
+  expect(["ana", "bia", "caio"]).toContain(result.winners[0].username);
   expect(result.snapshot.blacklist).toEqual(["dani"]);
   await page.getByRole("button", { name: "Novo sorteio" }).click();
   await expect(page.getByLabel("Blacklist manual")).toBeEnabled();
+  await expect(
+    page.getByLabel(`Incluir @${result.winners[0].username} no sorteio`),
+  ).not.toBeChecked();
+  await expect(page.getByText("2 selecionados", { exact: false })).toBeVisible();
+  await page.getByLabel("Incluir @ana no sorteio").check();
   await page.getByText("Configurações avançadas", { exact: true }).click();
   await page.getByLabel("Pesquisar participante para curadoria").fill("ana");
   await page.getByRole("button", { name: /Selecionar @ana/ }).click();

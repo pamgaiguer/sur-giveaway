@@ -4,12 +4,12 @@ import type { Participant } from "@/lib/giveaway/types";
 export function ParticipantTable({
   participants,
   imagesOnly = false,
-  excludedUsers,
+  selectedUsers,
   onToggle,
   disabled = false,
 }: {
   imagesOnly?: boolean;
-  excludedUsers: string[];
+  selectedUsers: string[];
   onToggle: (username: string, selected: boolean) => void;
   disabled?: boolean;
   participants: Participant[];
@@ -68,8 +68,8 @@ export function ParticipantTable({
                         <input
                           type="checkbox"
                           aria-label={`Incluir @${p.username || "indisponível"} no sorteio`}
-                          checked={!excludedUsers.includes(p.username)}
-                          disabled={disabled || !p.username}
+                          checked={selectedUsers.includes(p.username)}
+                          disabled={disabled || !p.eligible}
                           onChange={(event) =>
                             onToggle(p.username, event.target.checked)
                           }

@@ -1,10 +1,8 @@
 import { curateParticipant } from "@/lib/giveaway/curation";
 import { randomDraw } from "@/lib/giveaway/draw";
-import { downloadJSON, resultText } from "@/lib/giveaway/export";
 import type { DrawResult, Participant } from "@/lib/giveaway/types";
 import {
-  Copy,
-  Download,
+  LoaderCircle,
   RotateCcw,
   Shuffle,
   SlidersHorizontal,
@@ -13,48 +11,33 @@ import {
 import { useEffect, useState } from "react";
 export function DrawPanel({
   participants,
-  alternates,
-  setAlternates,
-  snapshot,
   onLock,
+  onDrawn,
 }: {
   participants: Participant[];
-  alternates: number;
-  setAlternates: (n: number) => void;
-  snapshot: unknown;
   onLock: (locked: boolean) => void;
+  onDrawn: (usernames: string[]) => void;
 }) {
-  const [winners, setWinners] = useState(1);
   const [result, setResult] = useState<DrawResult | null>(null);
   const [pending, setPending] = useState<DrawResult | null>(null);
-  const [frame, setFrame] = useState(0);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
-  const [userList, setUserList] = useState("");
-  const usernames = [...new Set(userList.split(/[\s,;]+/).map((name) => name.replace(/^@/, "").toLowerCase()).filter(Boolean))];
-  const drawPool: Participant[] = usernames.length ? usernames.map((username) => {
-    const comment = { id: `manual-${username}`, username, text: "", mentionedUsers: [], source: "images" as const };
-    return { username, comments: [comment], validComments: [comment], entries: 1, eligible: true };
-  }) : participants;
+  const drawPool = participants;
   const eligible = drawPool.filter((p) => p.eligible);
   const busy = !!pending;
   useEffect(() => {
     if (!pending) return;
-    const interval = setInterval(() => setFrame((f) => f + 1), 80);
     const timeout = setTimeout(() => {
       setResult(pending);
       setPending(null);
     }, 1600);
     return () => {
-      clearInterval(interval);
       clearTimeout(timeout);
     };
   }, [pending]);
   function reveal(next: DrawResult) {
     onLock(true);
     setError("");
-    setNotice("");
     setResult(null);
     setPending(next);
     requestAnimationFrame(() => {
@@ -71,54 +54,8 @@ export function DrawPanel({
         </div>
         <Trophy className="section-icon" />
       </div>
-      <fieldset disabled={busy || !!result}>
-        <label htmlFor="draw-user-list">Sortear apenas estes @usuários</label>
-        <textarea
-          id="draw-user-list"
-          rows={3}
-          placeholder={"@usuario1\n@usuario2"}
-          value={userList}
-          onChange={(event) => {
-            setUserList(event.target.value);
-            setWinners(1);
-            setAlternates(0);
-          }}
-        />
-        <p className="hint">Um @ por linha. Vazio: usa os participantes importados.</p>
-        <div className="draw-controls">
-          <label>
-            Número de vencedores
-            <input
-              className="number"
-              type="number"
-              min="1"
-              max="100"
-              value={winners}
-              onChange={(e) =>
-                setWinners(Math.max(1, Math.min(100, Number(e.target.value))))
-              }
-            />
-          </label>
-          <label>
-            Número de suplentes
-            <input
-              className="number"
-              type="number"
-              min="0"
-              max="100"
-              value={alternates}
-              onChange={(e) =>
-                setAlternates(
-                  Math.max(0, Math.min(100, Number(e.target.value))),
-                )
-              }
-            />
-          </label>
-        </div>
-      </fieldset>
       <p className="hint draw-summary">
-        {eligible.length} selecionados · {winners + alternates} participantes
-        distintos necessários · Aleatoriedade com Web Crypto
+        Aleatoriedade com Web Crypto
       </p>
       {error && (
         <p role="alert" className="error">
@@ -161,10 +98,10 @@ export function DrawPanel({
       {!pending && !result && (
         <button
           className="primary draw-button"
-          disabled={eligible.length < winners + alternates}
+          disabled={!eligible.length}
           onClick={() => {
             try {
-              reveal(randomDraw(drawPool, winners, alternates));
+              reveal(randomDraw(drawPool, 1, 0));
             } catch (e) {
               setError((e as Error).message);
             }
@@ -178,11 +115,7 @@ export function DrawPanel({
           <span className="badge">
             {pending.mode === "curation" ? "SORTEANDO..." : "SORTEANDO"}
           </span>
-          <h2 className="rolling">
-            @
-            {drawPool[frame % Math.max(1, drawPool.length)]?.username ||
-              "…"}
-          </h2>
+          <LoaderCircle className="spin draw-loader" aria-hidden="true" />
           <p>Preparando o resultado…</p>
         </div>
       )}
@@ -197,62 +130,20 @@ export function DrawPanel({
                 {result.mode === "random" ? "🏆 VENCEDOR" : "🏆 VENCEDOR(A)"}
               </p>
               <h2>@{w.username || "indisponível"}</h2>
-              {w.comment.source !== "images" && (
-                <p className="hint">
-                  {result.mode === "random"
-                    ? "Comentário vencedor"
-                    : "Comentário vencedor"}
-                </p>
-              )}
-              {w.comment.source !== "images" && (
-                <blockquote>“{w.comment.text}”</blockquote>
-              )}
             </div>
           ))}
-          {!!result.alternates.length && (
-            <div className="alternates">
-              <h3>🥈 Suplentes</h3>
-              {result.alternates.map((w, i) => (
-                <p key={w.username}>
-                  {i + 1}. @{w.username}
-                </p>
-              ))}
-            </div>
-          )}
           <small>{new Date(result.createdAt).toLocaleString("pt-BR")}</small>
           <div className="result-actions">
             <button
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(resultText(result));
-                  setNotice("Resultado copiado.");
-                } catch {
-                  setNotice("Não foi possível copiar. Exporte o JSON.");
-                }
-              }}
-            >
-              <Copy size={15} /> Copiar resultado
-            </button>
-            <button
-              onClick={() =>
-                downloadJSON({ schemaVersion: 1, ...result, snapshot, selectedUsernames: usernames })
-              }
-            >
-              <Download size={15} /> Exportar JSON
-            </button>
-            <button
               onClick={() => {
+                onDrawn(result.winners.map((w) => w.username));
                 setResult(null);
-                setNotice("");
                 onLock(false);
               }}
             >
               <RotateCcw size={15} /> Novo sorteio
             </button>
           </div>
-          <p role="status" className="hint">
-            {notice}
-          </p>
         </div>
       )}
       </div>

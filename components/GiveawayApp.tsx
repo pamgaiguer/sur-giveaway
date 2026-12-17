@@ -22,22 +22,23 @@ export function GiveawayApp() {
     notice: storageNotice,
     freeze,
   } = useLocalSettings();
-  const { blacklist, alternates } = settings;
+  const { blacklist } = settings;
   const rules = settings.rules;
-  const setAlternates = (alternates: number) => update({ alternates });
   const [loading, setLoading] = useState(false);
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState("");
-  const [excludedUsers, setExcludedUsers] = useState<string[]>([]);
+  const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
   const participants = useMemo(
     () =>
       getParticipants(
         post?.comments || [],
         rules,
         parseBlacklist(blacklist),
-        excludedUsers,
       ),
-    [post, rules, blacklist, excludedUsers],
+    [post, rules, blacklist],
+  );
+  const drawPool = participants.filter(
+    (p) => p.eligible && selectedUsers.includes(p.username),
   );
   const eligible = participants.filter((p) => p.eligible).length;
   async function importPost(url: string) {
@@ -63,7 +64,7 @@ export function GiveawayApp() {
           ignoreOwner: false,
         },
       });
-      setExcludedUsers([]);
+      setSelectedUsers([]);
       setPost(data);
     } catch (e) {
       setError(
@@ -183,13 +184,13 @@ export function GiveawayApp() {
           <div className="participants-layout">
             <ParticipantTable
               participants={participants}
-              excludedUsers={excludedUsers}
+              selectedUsers={selectedUsers}
               disabled={locked || loading}
               onToggle={(username, selected) =>
-                setExcludedUsers((previous) =>
+                setSelectedUsers((previous) =>
                   selected
-                    ? previous.filter((name) => name !== username)
-                    : [...new Set([...previous, username])],
+                    ? [...new Set([...previous, username])]
+                    : previous.filter((name) => name !== username),
                 )
               }
             />
@@ -210,21 +211,15 @@ export function GiveawayApp() {
           </p>
         )}
         <DrawPanel
-          participants={participants}
-          alternates={alternates}
-          setAlternates={setAlternates}
+          participants={drawPool}
+          onDrawn={(winners) =>
+            setSelectedUsers((previous) =>
+              previous.filter((name) => !winners.includes(name)),
+            )
+          }
           onLock={(value) => {
             if (value) freeze();
             setLocked(value);
-          }}
-          snapshot={{
-            source: "instagram",
-            media: post?.media,
-            importedAt: post?.importedAt,
-            rules,
-            blacklist: parseBlacklist(blacklist),
-            excludedUsers,
-            participants,
           }}
         />
         <footer>
