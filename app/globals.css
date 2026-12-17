@@ -835,3 +835,49 @@ footer small {
 .participant-selection > details {
   min-width: 0;
 }
+
+.draw-stage {
+  min-height: 85vh;
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  scroll-margin: 20px;
+}
+.draw-stage > .draw-button {
+  flex: 1;
+  min-height: 85vh;
+  width: 100%;
+  font-size: clamp(28px, 5vw, 64px);
+  letter-spacing: 3px;
+  gap: 18px;
+  border-radius: 12px;
+}
+.draw-stage > .reveal {
+  flex: 1;
+  min-height: 85vh;
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: clamp(28px, 6vw, 80px) 20px;
+}
+.draw-stage > .reveal > div {
+  max-width: 100%;
+}
+.draw-stage > .reveal h2 {
+  font-size: clamp(32px, 6vw, 86px);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.draw-stage .result-actions {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.draw-presentation > fieldset,
+.draw-presentation > .draw-summary {
+  display: none;
+}

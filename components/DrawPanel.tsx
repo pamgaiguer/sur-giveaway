@@ -1,4 +1,3 @@
-import { curateParticipant } from "@/lib/giveaway/curation";
 import { randomDraw } from "@/lib/giveaway/draw";
 import { downloadJSON, resultText } from "@/lib/giveaway/export";
 import type { DrawResult, Participant } from "@/lib/giveaway/types";
@@ -7,7 +6,6 @@ import {
   Download,
   RotateCcw,
   Shuffle,
-  SlidersHorizontal,
   Trophy,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -30,7 +28,6 @@ export function DrawPanel({
   const [frame, setFrame] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [search, setSearch] = useState("");
   const [userList, setUserList] = useState("");
   const usernames = [...new Set(userList.split(/[\s,;]+/).map((name) => name.replace(/^@/, "").toLowerCase()).filter(Boolean))];
   const drawPool: Participant[] = usernames.length ? usernames.map((username) => {
@@ -57,9 +54,12 @@ export function DrawPanel({
     setNotice("");
     setResult(null);
     setPending(next);
+    requestAnimationFrame(() => {
+      document.querySelector(".draw-stage")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
   }
   return (
-    <section className="card draw-card">
+    <section className={`card draw-card${busy || result ? " draw-presentation" : ""}`}>
       <div className="section-heading">
         <span className="step">03</span>
         <div>
@@ -111,22 +111,9 @@ export function DrawPanel({
               }
             />
           </label>
-          <button
-            className="primary draw-button"
-            disabled={eligible.length < winners + alternates}
-            onClick={() => {
-              try {
-                reveal(randomDraw(drawPool, winners, alternates));
-              } catch (e) {
-                setError((e as Error).message);
-              }
-            }}
-          >
-            <Shuffle size={20} /> SORTEAR 🤘
-          </button>
         </div>
       </fieldset>
-      <p className="hint">
+      <p className="hint draw-summary">
         {eligible.length} selecionados · {winners + alternates} participantes
         distintos necessários · Aleatoriedade com Web Crypto
       </p>
@@ -134,6 +121,22 @@ export function DrawPanel({
         <p role="alert" className="error">
           {error}
         </p>
+      )}
+      <div className="draw-stage">
+      {!pending && !result && (
+        <button
+          className="primary draw-button"
+          disabled={eligible.length < winners + alternates}
+          onClick={() => {
+            try {
+              reveal(randomDraw(drawPool, winners, alternates));
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+        >
+          <Shuffle size={28} /> SORTEAR 🤘
+        </button>
       )}
       {pending && (
         <div className="reveal" role="status">
@@ -217,38 +220,7 @@ export function DrawPanel({
           </p>
         </div>
       )}
-      <details className="advanced">
-        <summary>
-          <SlidersHorizontal size={16} /> Configurações avançadas
-        </summary>
-        <h3>Modo Curadoria / Simulação</h3>
-        <input
-          aria-label="Pesquisar participante para curadoria"
-          placeholder="Pesquisar participante para selecionar…"
-          value={search}
-          disabled={busy || !!result}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        {search && (
-          <div className="curation-options">
-            {participants
-              .filter((p) =>
-                p.username.includes(search.toLowerCase().replace(/^@/, "")),
-              )
-              .slice(0, 10)
-              .map((p) => (
-                <button
-                  key={p.username}
-                  disabled={busy || !!result}
-                  onClick={() => reveal(curateParticipant(p))}
-                >
-                  Selecionar @{p.username || "indisponível"}{" "}
-                  <span className="badge">CURADORIA</span>
-                </button>
-              ))}
-          </div>
-        )}
-      </details>
+      </div>
     </section>
   );
 }
